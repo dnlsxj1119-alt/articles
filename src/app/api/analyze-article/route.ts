@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { MIN_ARTICLE_LENGTH } from "@/lib/constants";
+import { analyzeArticle } from "@/lib/openai/analyze";
+import { mapAIErrorToResponse } from "@/lib/openai/error-response";
+
+export const runtime = "nodejs";
+
+const requestSchema = z.object({
+  title: z.string().max(300).optional(),
+  content: z.string(),
+});
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: { code: "invalid_request", message: "요청 형식이 올바르지 않습니다." } },
+      { status: 400 },
+    );
+  }
+
+  const parsedRequest = requestSchema.safeParse(body);
+  if (!parsedRequest.success) {
+    return NextResponse.json(
+      { error: { code: "invalid_request", message: "요청 형식이 올바르지 않습니다." } },
+      { status: 400 },
+    );
+  }
+
+  const content = parsedRequest.data.content.trim();
+  if (content.length < MIN_ARTICLE_LENGTH) {
+    return NextResponse.json(
+      {
+        error: {
+          code: "invalid_request",
+          message: `기사 본문을 최소 ${MIN_ARTICLE_LENGTH}자 이상 입력해주세요.`,
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const result = await analyzeArticle({ title: parsedRequest.data.title, content });
+    return NextResponse.json({ data: result });
+  } catch (err) {
+    console.error("[analyze-article] failed", err);
+    const { status, body: errorBody } = mapAIErrorToResponse(err);
+    return NextResponse.json(errorBody, { status });
+  }
+}
