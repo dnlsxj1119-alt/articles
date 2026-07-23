@@ -5,6 +5,7 @@ import {
   counterPerspectiveSchema,
   importanceItemSchema,
   keywordSchema,
+  personalImpactSchema,
   technologySchema,
 } from "@/lib/openai/schema";
 import { opinionCounterSchema } from "@/lib/openai/opinion-schema";
@@ -36,6 +37,8 @@ export const articleRowSchema = z.object({
   companies: z.array(companySchema),
   technologies: z.array(technologySchema),
   article_counter_perspective: counterPerspectiveSchema,
+  // 이 필드가 생기기 전에 저장된 기사는 null로 남는다.
+  personal_impact: personalImpactSchema.nullable(),
   user_opinion: z.string().nullable(),
   expansion_questions: z.array(z.string()).nullable(),
   opinion_counter_result: opinionCounterSchema.nullable(),

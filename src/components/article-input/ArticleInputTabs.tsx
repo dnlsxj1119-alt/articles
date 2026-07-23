@@ -2,17 +2,15 @@
 
 import { useState } from "react";
 import ArticleSourceBanner from "./ArticleSourceBanner";
-import NewsSearchForm from "./NewsSearchForm";
 import TextInputForm from "./TextInputForm";
 import UrlInputForm from "./UrlInputForm";
 import type { ArticleSourceMetadata, ExtractArticleResponse } from "@/types/url-extract";
 
-type TabKey = "url" | "text" | "news";
+type TabKey = "url" | "text";
 
 const TABS: { key: TabKey; label: string; enabled: boolean }[] = [
   { key: "url", label: "기사 URL 입력", enabled: true },
   { key: "text", label: "기사 본문 직접 입력", enabled: true },
-  { key: "news", label: "뉴스 검색", enabled: true },
 ];
 
 interface ArticleInputTabsProps {
@@ -68,9 +66,6 @@ export default function ArticleInputTabs({
       <div className="p-5">
         {activeTab === "url" && (
           <UrlInputForm onExtracted={onExtracted} onSwitchToTextTab={() => setActiveTab("text")} />
-        )}
-        {activeTab === "news" && (
-          <NewsSearchForm onExtracted={onExtracted} onSwitchToTextTab={() => setActiveTab("text")} />
         )}
         {activeTab === "text" && (
           <>

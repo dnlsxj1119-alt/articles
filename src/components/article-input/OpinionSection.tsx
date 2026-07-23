@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import StepBadge from "@/components/article-input/StepBadge";
 import CopyButton from "@/components/copy/CopyButton";
 import { MIN_OPINION_LENGTH } from "@/lib/constants";
 import { formatExpandQuestions, formatMyOpinion, formatOpinionCounter } from "@/lib/export/format-analysis";
@@ -49,7 +50,9 @@ export default function OpinionSection({
   const [activeAction, setActiveAction] = useState<ActionKey | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const canRunAction = opinion.trim().length >= MIN_OPINION_LENGTH && activeAction === null;
+  const hasArticleContent = articleContent.trim().length > 0;
+  const canRunAction =
+    hasArticleContent && opinion.trim().length >= MIN_OPINION_LENGTH && activeAction === null;
 
   async function runAction(action: ActionKey) {
     if (!canRunAction) return; // 중복 클릭 방지 + 의견 비어있을 때 방지
@@ -90,6 +93,8 @@ export default function OpinionSection({
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+      <StepBadge step={3} label="내 의견" />
+
       <div className="p-5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-sm font-semibold text-slate-700">내 의견</h4>
@@ -120,7 +125,10 @@ export default function OpinionSection({
           ))}
         </div>
 
-        {opinion.trim().length === 0 && (
+        {!hasArticleContent && (
+          <p className="mt-2 text-xs text-slate-400">기사 본문을 입력하면 AI 도구를 사용할 수 있습니다.</p>
+        )}
+        {hasArticleContent && opinion.trim().length === 0 && (
           <p className="mt-2 text-xs text-slate-400">의견을 입력하면 AI 도구를 사용할 수 있습니다.</p>
         )}
 

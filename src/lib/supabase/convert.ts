@@ -12,6 +12,7 @@ export function rowToAnalysisResult(row: ArticleRow): AnalysisResult {
     companies: row.companies,
     technologies: row.technologies,
     counterPerspective: row.article_counter_perspective,
+    personalImpact: row.personal_impact,
   };
 }
 

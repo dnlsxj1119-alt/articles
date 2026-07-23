@@ -9,13 +9,20 @@ import OpinionSection from "@/components/article-input/OpinionSection";
 import CopyButton from "@/components/copy/CopyButton";
 import SaveButton, { type SaveStatus } from "@/components/save/SaveButton";
 import { getArticle } from "@/lib/api/articles";
+import { analyzeArticleStep1, analyzeArticleStep2 } from "@/lib/api/analyze-article";
+import { MIN_ARTICLE_LENGTH } from "@/lib/constants";
 import { formatFullMarkdown, formatFullPlainText } from "@/lib/export/format-analysis";
-import type { AnalysisResult, AnalyzeArticleErrorResponse } from "@/types/analysis";
+import type { AnalysisResult, AnalysisStep1Result } from "@/types/analysis";
+
+// 저장된 기사를 불러올 때는 personalImpact 필드가 생기기 전에 저장된 기사일 수 있어 null일 수 있다
+// (AnalysisStep2Result는 항상 채워지는 새 분석 결과 전용이라 이 경우를 표현하지 못한다).
+type Step2State = Pick<
+  AnalysisResult,
+  "importance" | "companies" | "technologies" | "counterPerspective" | "personalImpact"
+>;
 import type { OpinionCounterResult } from "@/types/opinion";
 import type { ArticleInputType } from "@/types/saved-article";
 import type { ArticleSourceMetadata, ExtractArticleResponse } from "@/types/url-extract";
-
-const CLIENT_TIMEOUT_MS = 60_000;
 
 const EMPTY_SOURCE_METADATA: ArticleSourceMetadata = {
   sourceUrl: null,
@@ -42,8 +49,21 @@ function HomeContent() {
   const [content, setContent] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<AnalysisResult | null>(null);
+  // 분석은 1단계(빠른 요약)와 2단계(심층 분석)로 나눠 순차 호출한다 —
+  // 1단계가 끝나는 대로 화면에 보여줘서 체감 대기시간을 줄인다.
+  const [step1, setStep1] = useState<AnalysisStep1Result | null>(null);
+  const [step2, setStep2] = useState<Step2State | null>(null);
+  const [step2Loading, setStep2Loading] = useState(false);
+  const [step2Error, setStep2Error] = useState<string | null>(null);
   const [analyzedContent, setAnalyzedContent] = useState("");
+  // 2단계 요청 시 입력창의 현재 값이 아니라 1단계 분석에 실제로 쓰인 제목을 그대로 보낸다.
+  const [analyzedTitle, setAnalyzedTitle] = useState<string | undefined>(undefined);
+
+  // 저장/전체 복사 등은 두 단계가 모두 끝난 완전한 결과가 있어야 의미가 있다.
+  const result: AnalysisResult | null = useMemo(
+    () => (step1 && step2 ? { ...step1, ...step2 } : null),
+    [step1, step2],
+  );
 
   const [inputType, setInputType] = useState<ArticleInputType>("text");
   const [sourceMetadata, setSourceMetadata] = useState<ArticleSourceMetadata>(EMPTY_SOURCE_METADATA);
@@ -131,7 +151,12 @@ function HomeContent() {
       setTitle(saved.analysis.title);
       setContent(saved.originalContent);
       setAnalyzedContent(saved.originalContent);
-      setResult(saved.analysis);
+      // 저장된 기사는 이미 완전한 결과이므로 1/2단계 구분 없이 그대로 채운다.
+      const { title: aTitle, summary, fiveLineSummary, keywords, ...rest } = saved.analysis;
+      setStep1({ title: aTitle, summary, fiveLineSummary, keywords });
+      setStep2(rest);
+      setStep2Loading(false);
+      setStep2Error(null);
       setInputType(saved.inputType);
       setSourceMetadata({
         sourceUrl: saved.sourceUrl,
@@ -154,56 +179,95 @@ function HomeContent() {
     };
   }, [loadId, loadedArticleId, router]);
 
-  async function handleAnalyze() {
-    if (isLoading) return; // 중복 클릭 방지
+  const canAnalyze = content.trim().length >= MIN_ARTICLE_LENGTH;
+  // STEP 2는 STEP 1을 먼저 실행하지 않아도 바로 실행할 수 있다 — 이미 캐시된 1단계
+  // 결과가 있으면 그대로 재사용하고, 없으면 canRunStep2가 이를 대신 실행할 수 있는지를 나타낸다.
+  const canRunStep2 = Boolean(step1) || canAnalyze;
+
+  // 1단계(빠른 요약)의 실제 실행부. STEP 1 버튼("분석하기"/"다시 분석하기")과, STEP 2를
+  // 캐시된 1단계 결과 없이 바로 실행할 때(ensureStep1) 공통으로 쓰인다.
+  async function runStep1(): Promise<{ step1: AnalysisStep1Result; content: string; title: string } | null> {
+    if (content.trim().length < MIN_ARTICLE_LENGTH) {
+      setError(`기사 본문을 최소 ${MIN_ARTICLE_LENGTH}자 이상 입력해주세요.`);
+      return null;
+    }
 
     setIsLoading(true);
     setError(null);
+    setStep1(null);
+    setStep2(null);
+    setStep2Loading(false);
+    setStep2Error(null);
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
+    const res = await analyzeArticleStep1({ title, content });
 
-    try {
-      const res = await fetch("/api/analyze-article", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, content }),
-        signal: controller.signal,
-      });
-
-      const json = await res.json().catch(() => null);
-
-      if (!res.ok || !json) {
-        const message =
-          (json as AnalyzeArticleErrorResponse | null)?.error?.message ??
-          "분석 요청이 실패했습니다. 잠시 후 다시 시도해주세요.";
-        setError(message);
-        return;
-      }
-
-      setResult(json.data as AnalysisResult);
-      setAnalyzedContent(content);
-      // 새로 분석한 기사이므로 이전 기사에 대한 의견/파생 결과와 저장 상태를 초기화한다.
-      // inputType/sourceMetadata는 건드리지 않는다 — 지금 분석 중인 내용의 출처(직접 입력인지,
-      // 어떤 URL에서 왔는지)를 그대로 유지해야 저장 시 올바르게 반영된다.
-      setOpinion("");
-      setExpandQuestions(null);
-      setCounterResult(null);
-      setSavedId(null);
-      setLastSavedSnapshot(null);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") {
-        setError("요청 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.");
-      } else {
-        setError("네트워크 연결을 확인해주세요.");
-      }
-    } finally {
-      clearTimeout(timeoutId);
+    if (res.error) {
+      setError(res.error.message);
       setIsLoading(false);
+      return null;
     }
+
+    setStep1(res.data);
+    setAnalyzedContent(content);
+    setAnalyzedTitle(title);
+    // 새로 분석한 기사이므로 이전 기사에 대한 의견/파생 결과와 저장 상태를 초기화한다.
+    // inputType/sourceMetadata는 건드리지 않는다 — 지금 분석 중인 내용의 출처(직접 입력인지,
+    // 어떤 URL에서 왔는지)를 그대로 유지해야 저장 시 올바르게 반영된다.
+    setOpinion("");
+    setExpandQuestions(null);
+    setCounterResult(null);
+    setSavedId(null);
+    setLastSavedSnapshot(null);
+    setIsLoading(false);
+
+    return { step1: res.data, content, title };
   }
 
-  const showResult = !isLoading && !isLoadingSaved && !error && result;
+  // STEP 1 블록의 버튼("1단계 분석 실행하기"/"다시 분석하기")에서 직접 호출된다.
+  async function handleAnalyzeStep1() {
+    if (isLoading) return; // 중복 클릭 방지
+    await runStep1();
+  }
+
+  // 이미 1단계 결과가 있으면 그대로 재사용하고, 없으면 새로 실행한다.
+  // STEP 2를 STEP 1 없이 바로 눌렀을 때 그 자리에서 1단계까지 대신 처리하기 위함이다.
+  async function ensureStep1(): Promise<{ step1: AnalysisStep1Result; content: string; title?: string } | null> {
+    if (step1) return { step1, content: analyzedContent, title: analyzedTitle };
+    return runStep1();
+  }
+
+  // 2단계(심층 분석)는 "심층 분석 실행하기" 버튼을 눌렀을 때 호출된다. 1단계를 먼저
+  // 실행해두지 않았다면 이 함수가 내부적으로 1단계까지 대신 실행한 뒤 이어서 실행한다.
+  async function handleAnalyzeStep2() {
+    if (isLoading || step2Loading) return; // 중복 클릭 방지
+
+    setStep2Loading(true);
+    setStep2Error(null);
+
+    const prepared = await ensureStep1();
+    if (!prepared) {
+      setStep2Error("1단계 분석에 실패해 심층 분석을 진행할 수 없습니다.");
+      setStep2Loading(false);
+      return;
+    }
+
+    const res = await analyzeArticleStep2({
+      title: prepared.title,
+      content: prepared.content,
+      step1: prepared.step1,
+    });
+
+    if (res.error) {
+      setStep2Error(res.error.message);
+      setStep2Loading(false);
+      return;
+    }
+
+    setStep2(res.data);
+    setStep2Loading(false);
+  }
+
+  const showResult = !isLoadingSaved && result;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-10">
@@ -223,17 +287,30 @@ function HomeContent() {
       </header>
 
       <main className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-2">
-        <section>
-          <h2 className="mb-3 text-sm font-semibold text-slate-700">기사 입력</h2>
-          <ArticleInputTabs
-            title={title}
-            content={content}
-            onTitleChange={handleManualTitleChange}
-            onContentChange={handleManualContentChange}
-            onExtracted={handleExtracted}
-            sourceMetadata={inputType === "url" ? sourceMetadata : null}
-            onSubmit={handleAnalyze}
-            isLoading={isLoading}
+        <section className="flex flex-col gap-6">
+          <div>
+            <h2 className="mb-3 text-sm font-semibold text-slate-700">기사 입력</h2>
+            <ArticleInputTabs
+              title={title}
+              content={content}
+              onTitleChange={handleManualTitleChange}
+              onContentChange={handleManualContentChange}
+              onExtracted={handleExtracted}
+              sourceMetadata={inputType === "url" ? sourceMetadata : null}
+              onSubmit={handleAnalyzeStep1}
+              isLoading={isLoading}
+            />
+          </div>
+
+          {/* STEP 3: 내 의견. 1/2단계 분석 여부와 무관하게 기사 본문만 있으면 바로 쓸 수 있다. */}
+          <OpinionSection
+            articleContent={content}
+            opinion={opinion}
+            onOpinionChange={setOpinion}
+            expandQuestions={expandQuestions}
+            onExpandQuestionsChange={setExpandQuestions}
+            counterResult={counterResult}
+            onCounterResultChange={setCounterResult}
           />
         </section>
 
@@ -270,50 +347,28 @@ function HomeContent() {
             )}
           </div>
 
-          {(isLoading || isLoadingSaved) && (
+          {isLoadingSaved ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-300 p-10 text-center">
               <span
                 className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700"
                 aria-hidden="true"
               />
-              <p className="text-sm text-slate-500">
-                {isLoadingSaved ? "저장된 기사를 불러오고 있습니다..." : "AI가 기사를 분석하고 있습니다..."}
-              </p>
+              <p className="text-sm text-slate-500">저장된 기사를 불러오고 있습니다...</p>
             </div>
-          )}
-
-          {!isLoading && !isLoadingSaved && error && (
-            <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-6">
-              <p className="text-sm text-red-700">{error}</p>
-              <button
-                type="button"
-                onClick={handleAnalyze}
-                className="self-start rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
-              >
-                다시 시도
-              </button>
-            </div>
-          )}
-
-          {showResult && (
-            <div className="flex flex-col gap-6">
-              <AnalysisResultView result={result} onReanalyze={handleAnalyze} isLoading={isLoading} />
-              <OpinionSection
-                articleContent={analyzedContent}
-                opinion={opinion}
-                onOpinionChange={setOpinion}
-                expandQuestions={expandQuestions}
-                onExpandQuestionsChange={setExpandQuestions}
-                counterResult={counterResult}
-                onCounterResultChange={setCounterResult}
-              />
-            </div>
-          )}
-
-          {!isLoading && !isLoadingSaved && !error && !result && (
-            <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-400">
-              기사를 입력하고 &quot;분석하기&quot;를 눌러주세요.
-            </div>
+          ) : (
+            <AnalysisResultView
+              step1={step1}
+              step1Loading={isLoading}
+              step1Error={error}
+              step2={step2}
+              step2Loading={step2Loading}
+              step2Error={step2Error}
+              canRunStep1={canAnalyze}
+              canRunStep2={canRunStep2}
+              onRunStep1={handleAnalyzeStep1}
+              onRunStep2={handleAnalyzeStep2}
+              onReanalyze={handleAnalyzeStep1}
+            />
           )}
         </section>
       </main>

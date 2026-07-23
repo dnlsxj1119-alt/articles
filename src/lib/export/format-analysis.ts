@@ -16,37 +16,39 @@ function mentionLabel(mentionType: MentionType): string {
 
 // ---------------------------------------------------------------------------
 // 개별 섹션 원문 (헤더 없이 내용만) — 카드별 "복사" 버튼에서 그대로 사용한다.
+// 분석이 1/2단계로 나뉘어 있으므로, 각 함수는 실제로 쓰는 필드만 Pick으로 받는다
+// (1단계 결과만 있어도, 2단계 결과만 있어도 그대로 넘길 수 있게).
 // ---------------------------------------------------------------------------
 
-export function formatTitleAndSummary(result: AnalysisResult): string {
+export function formatTitleAndSummary(result: Pick<AnalysisResult, "title" | "summary">): string {
   return `${result.title}\n\n${result.summary}`;
 }
 
-export function formatFiveLineSummary(result: AnalysisResult): string {
+export function formatFiveLineSummary(result: Pick<AnalysisResult, "fiveLineSummary">): string {
   return result.fiveLineSummary.map((line, i) => `${i + 1}. ${line}`).join("\n");
 }
 
-export function formatImportance(result: AnalysisResult): string {
+export function formatImportance(result: Pick<AnalysisResult, "importance">): string {
   return result.importance.map((item) => `${item.title}\n${item.description}`).join("\n\n");
 }
 
-export function formatKeywords(result: AnalysisResult): string {
+export function formatKeywords(result: Pick<AnalysisResult, "keywords">): string {
   return result.keywords.map((k) => `${k.name} (${k.type})`).join(", ");
 }
 
-export function formatCompanies(result: AnalysisResult): string {
+export function formatCompanies(result: Pick<AnalysisResult, "companies">): string {
   return result.companies
     .map((c) => `${c.name} [${mentionLabel(c.mentionType)}]: ${c.reason}`)
     .join("\n");
 }
 
-export function formatTechnologies(result: AnalysisResult): string {
+export function formatTechnologies(result: Pick<AnalysisResult, "technologies">): string {
   return result.technologies
     .map((t) => `${t.name} / ${t.category} [${mentionLabel(t.mentionType)}]: ${t.reason}`)
     .join("\n");
 }
 
-export function formatArticleCounterPerspective(result: AnalysisResult): string {
+export function formatArticleCounterPerspective(result: Pick<AnalysisResult, "counterPerspective">): string {
   const cp = result.counterPerspective;
   const parts = [cp.summary];
   if (cp.arguments.length > 0) {
@@ -54,6 +56,19 @@ export function formatArticleCounterPerspective(result: AnalysisResult): string 
   }
   if (cp.assumptions.length > 0) {
     parts.push(`전제 조건\n${cp.assumptions.map((a) => `- ${a}`).join("\n")}`);
+  }
+  return parts.join("\n\n");
+}
+
+export function formatPersonalImpact(result: Pick<AnalysisResult, "personalImpact">): string {
+  const pi = result.personalImpact;
+  if (!pi) return "";
+  const parts = [pi.summary];
+  if (pi.opportunities.length > 0) {
+    parts.push(`기회 요인\n${pi.opportunities.map((o) => `- ${o}`).join("\n")}`);
+  }
+  if (pi.risks.length > 0) {
+    parts.push(`유의할 점\n${pi.risks.map((r) => `- ${r}`).join("\n")}`);
   }
   return parts.join("\n\n");
 }
@@ -93,6 +108,9 @@ function buildAvailableSections(
 
   if (result.importance.length > 0) {
     sections.push({ label: "왜 중요한가", content: formatImportance(result) });
+  }
+  if (result.personalImpact) {
+    sections.push({ label: "나에게 미치는 영향", content: formatPersonalImpact(result) });
   }
   if (result.keywords.length > 0) {
     sections.push({ label: "핵심 키워드", content: formatKeywords(result) });
@@ -146,6 +164,18 @@ export function formatFullMarkdown(snapshot: ExportSnapshot): string {
         .map((item) => `* **${item.title}**: ${item.description}`)
         .join("\n")}`,
     );
+  }
+
+  if (result.personalImpact) {
+    const pi = result.personalImpact;
+    const parts = [pi.summary];
+    if (pi.opportunities.length > 0) {
+      parts.push(`**기회 요인**\n${pi.opportunities.map((o) => `* ${o}`).join("\n")}`);
+    }
+    if (pi.risks.length > 0) {
+      parts.push(`**유의할 점**\n${pi.risks.map((r) => `* ${r}`).join("\n")}`);
+    }
+    blocks.push(`## 나에게 미치는 영향\n\n${parts.join("\n\n")}`);
   }
 
   if (result.keywords.length > 0) {

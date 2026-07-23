@@ -16,6 +16,7 @@ create table if not exists public.articles (
   companies                   jsonb not null,
   technologies                jsonb not null,
   article_counter_perspective jsonb not null,
+  personal_impact             jsonb,
 
   -- 사용자 의견 관련 (3단계 기능, 아직 없을 수 있으므로 nullable)
   user_opinion                text,
@@ -47,6 +48,8 @@ comment on column public.articles.content_hash is
   '원문 기사 본문(original_content, trim 후 sha256 hex)의 해시. 동일 기사 중복 저장을 막는 unique 제약의 기준이 된다.';
 comment on column public.articles.input_type is '기사 입력 방식: text(직접 입력) 또는 url(URL 추출)';
 comment on column public.articles.extraction_method is 'URL 기사의 본문 추출 방식: jsonld 또는 readability';
+comment on column public.articles.personal_impact is
+  '이 기사가 나에게 갖는 의미 (2단계 분석). 이 필드가 생기기 전에 저장된 기사는 null.';
 
 -- updated_at 자동 갱신 트리거
 create or replace function public.set_updated_at()

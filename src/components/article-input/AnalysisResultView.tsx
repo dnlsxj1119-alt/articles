@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import StepBadge from "@/components/article-input/StepBadge";
 import CopyButton from "@/components/copy/CopyButton";
 import {
   formatArticleCounterPerspective,
@@ -6,15 +7,32 @@ import {
   formatFiveLineSummary,
   formatImportance,
   formatKeywords,
+  formatPersonalImpact,
   formatTechnologies,
   formatTitleAndSummary,
 } from "@/lib/export/format-analysis";
 import type { AnalysisKeyword, AnalysisResult, MentionType } from "@/types/analysis";
 
+// 1단계(빠른 요약)와 2단계(심층 분석)를 나눠서 받는다. 서로 완전히 독립적으로 실행할 수 있다 —
+// 2단계만 먼저 실행해도 되고(내부에서 1단계를 대신 실행해 채운다), 1단계만 보고 끝내도 된다.
+type Step1Data = Pick<AnalysisResult, "title" | "summary" | "fiveLineSummary" | "keywords">;
+type Step2Data = Pick<
+  AnalysisResult,
+  "importance" | "companies" | "technologies" | "counterPerspective" | "personalImpact"
+>;
+
 interface AnalysisResultViewProps {
-  result: AnalysisResult;
+  step1: Step1Data | null;
+  step1Loading: boolean;
+  step1Error: string | null;
+  step2: Step2Data | null;
+  step2Loading: boolean;
+  step2Error: string | null;
+  canRunStep1: boolean;
+  canRunStep2: boolean;
+  onRunStep1: () => void;
+  onRunStep2: () => void;
   onReanalyze: () => void;
-  isLoading: boolean;
 }
 
 const KEYWORD_TYPE_STYLE: Record<AnalysisKeyword["type"], string> = {
@@ -28,157 +46,321 @@ const KEYWORD_TYPE_STYLE: Record<AnalysisKeyword["type"], string> = {
   기타: "bg-slate-100 text-slate-600 ring-slate-200",
 };
 
-export default function AnalysisResultView({ result, onReanalyze, isLoading }: AnalysisResultViewProps) {
+export default function AnalysisResultView({
+  step1,
+  step1Loading,
+  step1Error,
+  step2,
+  step2Loading,
+  step2Error,
+  canRunStep1,
+  canRunStep2,
+  onRunStep1,
+  onRunStep2,
+  onReanalyze,
+}: AnalysisResultViewProps) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      {/* 1. 기사 제목 (+ 기사 제목 및 요약 복사) */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-5">
-        <h3 className="min-w-0 flex-1 text-lg font-bold leading-snug break-words text-slate-900">
-          {result.title}
-        </h3>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <CopyButton label="복사" getText={() => formatTitleAndSummary(result)} />
-          <button
-            type="button"
-            onClick={onReanalyze}
-            disabled={isLoading}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isLoading ? "분석 중..." : "다시 분석하기"}
-          </button>
-        </div>
+    <div className="flex flex-col gap-4">
+      {/* STEP 1 블록: 빠른 요약. STEP 2와는 완전히 분리된 별도 카드이며, 독립적으로 실행할 수 있다. */}
+      <div
+        className={`rounded-xl border shadow-sm ${
+          step1 ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-slate-50"
+        }`}
+      >
+        <StepBadge step={1} label="빠른 요약" muted={!step1} />
+
+        {step1Loading && (
+          <div className="flex items-center gap-3 p-5 text-sm text-slate-500">
+            <Spinner />
+            1단계 분석 중입니다 (제목 / 요약 / 5줄 요약 / 키워드)...
+          </div>
+        )}
+
+        {!step1Loading && !step1 && step1Error && (
+          <div className="p-5">
+            <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+              <p className="text-sm text-red-700" role="alert">
+                {step1Error}
+              </p>
+              <button
+                type="button"
+                onClick={onRunStep1}
+                className="self-start rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
+              >
+                1단계 분석 다시 시도
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!step1Loading && !step1 && !step1Error && (
+          <div className="p-5">
+            <button
+              type="button"
+              onClick={onRunStep1}
+              disabled={!canRunStep1}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              1단계 분석 실행하기 (제목 / 요약 / 5줄 요약 / 키워드)
+            </button>
+            {!canRunStep1 && (
+              <p className="mt-2 text-xs text-slate-400">기사 본문을 입력하면 실행할 수 있습니다.</p>
+            )}
+          </div>
+        )}
+
+        {step1 && (
+          <>
+            {/* 1. 기사 제목 (+ 기사 제목 및 요약 복사) */}
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-5">
+              <h3 className="min-w-0 flex-1 text-lg font-bold leading-snug break-words text-slate-900">
+                {step1.title}
+              </h3>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <CopyButton label="복사" getText={() => formatTitleAndSummary(step1)} />
+                <button
+                  type="button"
+                  onClick={onReanalyze}
+                  disabled={step1Loading}
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {step1Loading ? "분석 중..." : "다시 분석하기"}
+                </button>
+              </div>
+            </div>
+
+            {/* 2. 기사 내용 요약 */}
+            <Section title="기사 내용 요약">
+              <p className="text-sm leading-relaxed whitespace-pre-line text-slate-700">{step1.summary}</p>
+            </Section>
+
+            {/* 3. 핵심 5줄 요약 */}
+            <Section
+              title="핵심 5줄 요약"
+              action={<CopyButton label="복사" getText={() => formatFiveLineSummary(step1)} />}
+            >
+              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+                {step1.fiveLineSummary.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ol>
+            </Section>
+
+            {/* 4. 핵심 키워드 */}
+            <Section
+              title="핵심 키워드"
+              last
+              action={step1.keywords.length > 0 && <CopyButton label="복사" getText={() => formatKeywords(step1)} />}
+            >
+              {step1.keywords.length === 0 ? (
+                <EmptyNote text="추출된 키워드가 없습니다." />
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {step1.keywords.map((kw, i) => (
+                    <span
+                      key={i}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${KEYWORD_TYPE_STYLE[kw.type]}`}
+                    >
+                      {kw.name}
+                      <span className="text-[10px] opacity-70">· {kw.type}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </Section>
+          </>
+        )}
       </div>
 
-      {/* 2. 기사 내용 요약 */}
-      <Section title="기사 내용 요약">
-        <p className="text-sm leading-relaxed whitespace-pre-line text-slate-700">{result.summary}</p>
-      </Section>
-
-      {/* 3. 핵심 5줄 요약 */}
-      <Section title="핵심 5줄 요약" action={<CopyButton label="복사" getText={() => formatFiveLineSummary(result)} />}>
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
-          {result.fiveLineSummary.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ol>
-      </Section>
-
-      {/* 4. 왜 중요한가 */}
-      <Section title="왜 중요한가" action={<CopyButton label="복사" getText={() => formatImportance(result)} />}>
-        <div className="flex flex-col gap-3">
-          {result.importance.map((item, i) => (
-            <div key={i} className="rounded-lg bg-slate-50 p-3">
-              <p className="text-sm font-semibold text-slate-800">{item.title}</p>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.description}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {/* 5. 핵심 키워드 */}
-      <Section
-        title="핵심 키워드"
-        action={
-          result.keywords.length > 0 && <CopyButton label="복사" getText={() => formatKeywords(result)} />
-        }
+      {/* STEP 2 블록: 심층 분석. 1단계를 먼저 실행하지 않아도 이 버튼만으로 바로 실행할 수 있다
+          (1단계 결과가 아직 없으면 내부적으로 1단계를 먼저 실행한 뒤 이어서 실행한다). */}
+      <div
+        className={`rounded-xl border shadow-sm ${
+          step2 ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-slate-50"
+        }`}
       >
-        {result.keywords.length === 0 ? (
-          <EmptyNote text="추출된 키워드가 없습니다." />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {result.keywords.map((kw, i) => (
-              <span
-                key={i}
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${KEYWORD_TYPE_STYLE[kw.type]}`}
+        <StepBadge step={2} label="심층 분석" muted={!step2} />
+
+        {!step2 && !step2Loading && !step2Error && (
+          <div className="p-5">
+            <button
+              type="button"
+              onClick={onRunStep2}
+              disabled={!canRunStep2}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              심층 분석 실행하기 (왜 중요한가 / 나에게 미치는 영향 / 관련 기업·기술 / 반대 관점)
+            </button>
+            {!canRunStep2 && (
+              <p className="mt-2 text-xs text-slate-400">기사 본문을 입력하면 실행할 수 있습니다.</p>
+            )}
+          </div>
+        )}
+
+        {step2Loading && (
+          <div className="flex items-center gap-3 p-5 text-sm text-slate-500">
+            <Spinner />
+            심층 분석 중입니다 (왜 중요한가 / 나에게 미치는 영향 / 관련 기업·기술 / 반대 관점)...
+          </div>
+        )}
+
+        {step2Error && (
+          <div className="p-5">
+            <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 p-3">
+              <p className="text-sm text-red-700" role="alert">
+                {step2Error}
+              </p>
+              <button
+                type="button"
+                onClick={onRunStep2}
+                className="self-start rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
               >
-                {kw.name}
-                <span className="text-[10px] opacity-70">· {kw.type}</span>
-              </span>
-            ))}
+                심층 분석 다시 시도
+              </button>
+            </div>
           </div>
         )}
-      </Section>
 
-      {/* 6. 관련 기업 */}
-      <Section
-        title="관련 기업"
-        action={
-          result.companies.length > 0 && <CopyButton label="복사" getText={() => formatCompanies(result)} />
-        }
-      >
-        {result.companies.length === 0 ? (
-          <EmptyNote text="관련 기업이 확인되지 않았습니다." />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {result.companies.map((c, i) => (
-              <li key={i} className="rounded-lg border border-slate-100 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-800">{c.name}</span>
-                  <MentionBadge mentionType={c.mentionType} />
+        {step2 && (
+          <>
+            {/* 5. 왜 중요한가 */}
+            <Section title="왜 중요한가" action={<CopyButton label="복사" getText={() => formatImportance(step2)} />}>
+              <div className="flex flex-col gap-3">
+                {step2.importance.map((item, i) => (
+                  <div key={i} className="rounded-lg bg-slate-50 p-3">
+                    <p className="text-sm font-semibold text-slate-800">{item.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.description}</p>
+                  </div>
+                ))}
+              </div>
+            </Section>
+
+            {/* 6. 나에게 미치는 영향 */}
+            <Section
+              title="나에게 미치는 영향"
+              action={
+                step2.personalImpact && (
+                  <CopyButton label="복사" getText={() => formatPersonalImpact(step2)} />
+                )
+              }
+            >
+              {step2.personalImpact ? (
+                <div className="flex flex-col gap-3">
+                  <p className="text-sm leading-relaxed text-slate-700">{step2.personalImpact.summary}</p>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs font-semibold text-emerald-600">기회 요인</p>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
+                        {step2.personalImpact.opportunities.map((o, i) => (
+                          <li key={i}>{o}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-amber-600">유의할 점</p>
+                      <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
+                        {step2.personalImpact.risks.map((r, i) => (
+                          <li key={i}>{r}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{c.reason}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+              ) : (
+                <EmptyNote text="이 기사는 분석 당시 이 항목이 없었습니다." />
+              )}
+            </Section>
 
-      {/* 7. 관련 기술 */}
-      <Section
-        title="관련 기술"
-        action={
-          result.technologies.length > 0 && (
-            <CopyButton label="복사" getText={() => formatTechnologies(result)} />
-          )
-        }
-      >
-        {result.technologies.length === 0 ? (
-          <EmptyNote text="관련 기술이 확인되지 않았습니다." />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {result.technologies.map((t, i) => (
-              <li key={i} className="rounded-lg border border-slate-100 p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold text-slate-800">{t.name}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
-                    {t.category}
-                  </span>
-                  <MentionBadge mentionType={t.mentionType} />
+            {/* 7. 관련 기업 */}
+            <Section
+              title="관련 기업"
+              action={step2.companies.length > 0 && <CopyButton label="복사" getText={() => formatCompanies(step2)} />}
+            >
+              {step2.companies.length === 0 ? (
+                <EmptyNote text="관련 기업이 확인되지 않았습니다." />
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {step2.companies.map((c, i) => (
+                    <li key={i} className="rounded-lg border border-slate-100 p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-800">{c.name}</span>
+                        <MentionBadge mentionType={c.mentionType} />
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">{c.reason}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            {/* 8. 관련 기술 */}
+            <Section
+              title="관련 기술"
+              action={
+                step2.technologies.length > 0 && (
+                  <CopyButton label="복사" getText={() => formatTechnologies(step2)} />
+                )
+              }
+            >
+              {step2.technologies.length === 0 ? (
+                <EmptyNote text="관련 기술이 확인되지 않았습니다." />
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {step2.technologies.map((t, i) => (
+                    <li key={i} className="rounded-lg border border-slate-100 p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-800">{t.name}</span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                          {t.category}
+                        </span>
+                        <MentionBadge mentionType={t.mentionType} />
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">{t.reason}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+
+            {/* 9. 반대 관점 */}
+            <Section
+              title="반대 관점"
+              last
+              action={<CopyButton label="복사" getText={() => formatArticleCounterPerspective(step2)} />}
+            >
+              <p className="text-sm leading-relaxed text-slate-700">{step2.counterPerspective.summary}</p>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">주요 논거</p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
+                    {step2.counterPerspective.arguments.map((a, i) => (
+                      <li key={i}>{a}</li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{t.reason}</p>
-              </li>
-            ))}
-          </ul>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">전제 조건</p>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
+                    {step2.counterPerspective.assumptions.map((a, i) => (
+                      <li key={i}>{a}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </Section>
+          </>
         )}
-      </Section>
-
-      {/* 8. 반대 관점 */}
-      <Section
-        title="반대 관점"
-        last
-        action={<CopyButton label="복사" getText={() => formatArticleCounterPerspective(result)} />}
-      >
-        <p className="text-sm leading-relaxed text-slate-700">{result.counterPerspective.summary}</p>
-        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <p className="text-xs font-semibold text-slate-500">주요 논거</p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
-              {result.counterPerspective.arguments.map((a, i) => (
-                <li key={i}>{a}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-slate-500">전제 조건</p>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
-              {result.counterPerspective.assumptions.map((a, i) => (
-                <li key={i}>{a}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </Section>
+      </div>
     </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <span
+      className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700"
+      aria-hidden="true"
+    />
   );
 }
 

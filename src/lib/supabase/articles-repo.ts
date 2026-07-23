@@ -53,6 +53,7 @@ export async function createArticleRow(input: CreateArticleRequest): Promise<Art
       companies: input.analysis.companies,
       technologies: input.analysis.technologies,
       article_counter_perspective: input.analysis.counterPerspective,
+      personal_impact: input.analysis.personalImpact,
       user_opinion: input.opinion ?? null,
       expansion_questions: input.expandQuestions ?? null,
       opinion_counter_result: input.counterResult ?? null,
@@ -139,6 +140,7 @@ export async function updateArticleRow(id: string, input: UpdateArticleRequest):
     patch.companies = input.analysis.companies;
     patch.technologies = input.analysis.technologies;
     patch.article_counter_perspective = input.analysis.counterPerspective;
+    patch.personal_impact = input.analysis.personalImpact;
   }
   if (input.originalContent !== undefined) {
     patch.original_content = input.originalContent;

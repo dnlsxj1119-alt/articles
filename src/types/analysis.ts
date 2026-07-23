@@ -3,9 +3,12 @@
 export type {
   AnalysisResult,
   AnalysisKeyword,
+  AnalysisStep1Result,
+  AnalysisStep2Result,
   CounterPerspective,
   ImportanceItem,
   MentionType,
+  PersonalImpact,
   RelatedCompany,
   RelatedTechnology,
 } from "@/lib/openai/schema";

@@ -8,7 +8,9 @@ export const OPENAI_MODEL = process.env.OPENAI_MODEL?.trim() || "gpt-4.1-mini";
 // 비어 있으면 OpenAI 공식 엔드포인트(api.openai.com)를 사용한다.
 export const OPENAI_BASE_URL = process.env.OPENAI_BASE_URL?.trim() || undefined;
 
-export const REQUEST_TIMEOUT_MS = 90_000;
+// Vercel Hobby 플랜 함수 실행시간 상한(60초) 안에서 최대 2회 시도(request-json.ts)가
+// 끝나야 하므로, 시도당 타임아웃을 27초로 잡는다 (27 * 2 = 54초 + 여유 6초).
+export const REQUEST_TIMEOUT_MS = 27_000;
 
 let cachedClient: OpenAI | null = null;
 
