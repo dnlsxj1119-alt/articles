@@ -34,22 +34,24 @@ export default function ArticleInputTabs({
   onSubmit,
   isLoading,
 }: ArticleInputTabsProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>("text");
+  const [activeTab, setActiveTab] = useState<TabKey>("url");
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-      <div className="flex border-b border-slate-200">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div role="tablist" aria-label="기사 입력 방식" className="flex border-b border-slate-200">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
+            role="tab"
+            aria-selected={activeTab === tab.key}
             disabled={!tab.enabled}
             onClick={() => tab.enabled && setActiveTab(tab.key)}
             className={`flex-1 px-4 py-3 text-sm font-medium transition ${
               activeTab === tab.key
-                ? "border-b-2 border-slate-900 text-slate-900"
+                ? "border-b-2 border-indigo-400 bg-indigo-50/40 text-indigo-600"
                 : tab.enabled
-                  ? "text-slate-500 hover:text-slate-800"
+                  ? "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
                   : "cursor-not-allowed text-slate-300"
             }`}
           >

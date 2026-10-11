@@ -92,7 +92,7 @@ export default function OpinionSection({
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <StepBadge step={3} label="내 의견" />
 
       <div className="p-5">
@@ -108,7 +108,7 @@ export default function OpinionSection({
           disabled={activeAction !== null}
           placeholder="이 기사에 대한 당신의 생각을 자유롭게 적어보세요."
           rows={6}
-          className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
+          className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 disabled:bg-slate-50 disabled:text-slate-400"
         />
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -118,7 +118,7 @@ export default function OpinionSection({
               type="button"
               onClick={() => runAction(action)}
               disabled={!canRunAction}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-600 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400 disabled:opacity-100"
             >
               {activeAction === action ? ACTION_LOADING_LABEL[action] : ACTION_LABEL[action]}
             </button>

@@ -37,11 +37,12 @@ export const articleRowSchema = z.object({
   companies: z.array(companySchema),
   technologies: z.array(technologySchema),
   article_counter_perspective: counterPerspectiveSchema,
-  // 이 필드가 생기기 전에 저장된 기사는 null로 남는다.
-  personal_impact: personalImpactSchema.nullable(),
-  user_opinion: z.string().nullable(),
-  expansion_questions: z.array(z.string()).nullable(),
-  opinion_counter_result: opinionCounterSchema.nullable(),
+  // 이 필드가 생기기 전에 저장된 기사는 null, 아직 마이그레이션(add_personal_impact.sql)을
+  // 돌리지 않아 컬럼 자체가 없으면 undefined로 돌아온다. 두 경우 모두 허용한다.
+  personal_impact: personalImpactSchema.nullish(),
+  user_opinion: z.string().nullish(),
+  expansion_questions: z.array(z.string()).nullish(),
+  opinion_counter_result: opinionCounterSchema.nullish(),
   source_url: z.string().nullable(),
   final_url: z.string().nullable(),
   source_name: z.string().nullable(),

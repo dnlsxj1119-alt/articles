@@ -11,7 +11,7 @@
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
     "@supabase/supabase-js": "^2.110.2",
-    "jsdom": "^29.1.1",
+    "jsdom": "27.3.0",
     "next": "16.2.10",
     "openai": "^6.46.0",
     "react": "19.2.4",

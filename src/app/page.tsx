@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import ArticleInputTabs from "@/components/article-input/ArticleInputTabs";
@@ -270,53 +269,51 @@ function HomeContent() {
   const showResult = !isLoadingSaved && result;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-10">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">산업 뉴스 분석</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            기사를 입력하면 AI가 핵심 요약과 산업적 의미를 분석해드립니다.
-          </p>
-        </div>
-        <Link
-          href="/saved"
-          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
-        >
-          저장된 기사 보기
-        </Link>
+    // 넓은 화면(lg)에서는 페이지 전체를 뷰포트 높이(상단 헤더 53px 제외)에 고정하고,
+    // 왼쪽(기사 입력·내 의견)과 오른쪽(분석 결과)이 각자 따로 스크롤되도록 한다.
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-6 py-8 lg:h-[calc(100dvh-53px)] lg:flex-none lg:overflow-hidden lg:pb-0">
+      <header>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">산업 뉴스 분석</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          기사를 입력하면 AI가 핵심 요약과 산업적 의미를 분석해드립니다.
+        </p>
       </header>
 
-      <main className="grid flex-1 grid-cols-1 gap-8 lg:grid-cols-2">
-        <section className="flex flex-col gap-6">
-          <div>
-            <h2 className="mb-3 text-sm font-semibold text-slate-700">기사 입력</h2>
-            <ArticleInputTabs
-              title={title}
-              content={content}
-              onTitleChange={handleManualTitleChange}
-              onContentChange={handleManualContentChange}
-              onExtracted={handleExtracted}
-              sourceMetadata={inputType === "url" ? sourceMetadata : null}
-              onSubmit={handleAnalyzeStep1}
-              isLoading={isLoading}
+      <main className="grid flex-1 grid-cols-1 gap-8 lg:min-h-0 lg:grid-cols-2">
+        <section className="lg:min-h-0 lg:overflow-y-auto lg:pb-8 lg:pr-2">
+          <div className="flex flex-col gap-6">
+            <div>
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                기사 입력
+              </h2>
+              <ArticleInputTabs
+                title={title}
+                content={content}
+                onTitleChange={handleManualTitleChange}
+                onContentChange={handleManualContentChange}
+                onExtracted={handleExtracted}
+                sourceMetadata={inputType === "url" ? sourceMetadata : null}
+                onSubmit={handleAnalyzeStep1}
+                isLoading={isLoading}
+              />
+            </div>
+
+            {/* STEP 3: 내 의견. 1/2단계 분석 여부와 무관하게 기사 본문만 있으면 바로 쓸 수 있다. */}
+            <OpinionSection
+              articleContent={content}
+              opinion={opinion}
+              onOpinionChange={setOpinion}
+              expandQuestions={expandQuestions}
+              onExpandQuestionsChange={setExpandQuestions}
+              counterResult={counterResult}
+              onCounterResultChange={setCounterResult}
             />
           </div>
-
-          {/* STEP 3: 내 의견. 1/2단계 분석 여부와 무관하게 기사 본문만 있으면 바로 쓸 수 있다. */}
-          <OpinionSection
-            articleContent={content}
-            opinion={opinion}
-            onOpinionChange={setOpinion}
-            expandQuestions={expandQuestions}
-            onExpandQuestionsChange={setExpandQuestions}
-            counterResult={counterResult}
-            onCounterResultChange={setCounterResult}
-          />
         </section>
 
-        <section>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-700">분석 결과</h2>
+        <section className="lg:min-h-0 lg:overflow-y-auto lg:pb-8 lg:pr-2">
+          <div className="sticky top-0 z-10 -mx-1 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50/90 px-1 py-2 backdrop-blur">
+            <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">분석 결과</h2>
             {showResult && (
               <div className="flex flex-wrap gap-2">
                 <SaveButton
@@ -350,7 +347,7 @@ function HomeContent() {
           {isLoadingSaved ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-300 p-10 text-center">
               <span
-                className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700"
+                className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-400"
                 aria-hidden="true"
               />
               <p className="text-sm text-slate-500">저장된 기사를 불러오고 있습니다...</p>

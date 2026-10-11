@@ -1,8 +1,8 @@
 import type { AnalysisStep1Result, AnalysisStep2Result } from "@/types/analysis";
 
 // 분석은 2단계로 나눠 호출한다: step1(빠른 요약) 먼저 화면에 보여준 뒤 step2(심층 분석)를 이어서 요청한다.
-// 서버 쪽 함수 실행시간 상한(Vercel Hobby 60초)에 맞춰 클라이언트도 넉넉히 65초에서 끊는다.
-const REQUEST_TIMEOUT_MS = 65_000;
+// 서버 쪽 OpenAI 요청 타임아웃(55초 × 최대 2회 시도)보다 넉넉하게 130초에서 끊는다.
+const REQUEST_TIMEOUT_MS = 130_000;
 
 export interface AnalyzeApiError {
   code: string;

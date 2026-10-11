@@ -49,7 +49,7 @@ export default function TextInputForm({
           onChange={(e) => onTitleChange(e.target.value)}
           disabled={isLoading}
           placeholder="비워두면 본문을 바탕으로 AI가 제목을 생성합니다."
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 disabled:bg-slate-50 disabled:text-slate-400"
         />
       </div>
 
@@ -64,7 +64,7 @@ export default function TextInputForm({
           disabled={isLoading}
           placeholder="기사 본문 전체를 붙여넣어 주세요."
           rows={12}
-          className="resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
+          className="resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 disabled:bg-slate-50 disabled:text-slate-400"
         />
         <span className="text-right text-xs text-slate-400">{content.length}자</span>
       </div>
@@ -78,7 +78,7 @@ export default function TextInputForm({
       <button
         type="submit"
         disabled={isLoading}
-        className="inline-flex items-center gap-2 self-start rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+        className="inline-flex items-center gap-2 self-start rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
       >
         {isLoading && (
           <span

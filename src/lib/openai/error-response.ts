@@ -1,4 +1,5 @@
 import {
+  AnalysisRateLimitError,
   AnalysisRequestError,
   AnalysisTimeoutError,
   AnalysisValidationError,
@@ -29,6 +30,18 @@ export function mapAIErrorToResponse(err: unknown): { status: number; body: ApiE
       status: 504,
       body: {
         error: { code: "timeout", message: "AI 요청 시간이 초과되었습니다. 잠시 후 다시 시도해주세요." },
+      },
+    };
+  }
+
+  if (err instanceof AnalysisRateLimitError) {
+    return {
+      status: 429,
+      body: {
+        error: {
+          code: "rate_limited",
+          message: "무료 AI 모델의 요청 한도에 도달했습니다. 30초쯤 뒤에 다시 시도해주세요.",
+        },
       },
     };
   }

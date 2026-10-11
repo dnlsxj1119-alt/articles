@@ -20,6 +20,7 @@ export default function SavedArticlesList() {
   const [error, setError] = useState<string | null>(null);
 
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,11 +45,9 @@ export default function SavedArticlesList() {
     };
   }, [titleQuery, keywordQuery]);
 
-  async function handleDelete(id: string, title: string) {
-    const confirmed = window.confirm(`"${title}" 기사를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.`);
-    if (!confirmed) return;
-
+  async function handleDelete(id: string) {
     setDeletingId(id);
+    setConfirmingId(null);
     setDeleteError(null);
 
     const res = await deleteArticle(id);
@@ -71,14 +70,14 @@ export default function SavedArticlesList() {
           value={titleQuery}
           onChange={(e) => setTitleQuery(e.target.value)}
           placeholder="제목 검색"
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
         />
         <input
           type="text"
           value={keywordQuery}
           onChange={(e) => setKeywordQuery(e.target.value)}
           placeholder="키워드 검색"
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
         />
       </div>
 
@@ -134,21 +133,43 @@ export default function SavedArticlesList() {
                   )}
                 </div>
 
-                <div className="flex shrink-0 gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Link
                     href={`/?load=${article.id}`}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-400 hover:bg-slate-50"
                   >
                     상세 보기
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(article.id, article.title)}
-                    disabled={deletingId === article.id}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {deletingId === article.id ? "삭제 중..." : "삭제"}
-                  </button>
+                  {confirmingId === article.id ? (
+                    <span className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(article.id)}
+                        disabled={deletingId === article.id}
+                        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {deletingId === article.id ? "삭제 중..." : "삭제 확인"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingId(null)}
+                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50"
+                      >
+                        취소
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setConfirmingId(article.id);
+                      }}
+                      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                    >
+                      삭제
+                    </button>
+                  )}
                 </div>
               </div>
             </li>

@@ -4,27 +4,13 @@ import { z } from "zod";
 
 export const mentionTypeSchema = z.enum(["direct", "inferred"]);
 
-export const keywordTypeSchema = z.enum([
-  "기업",
-  "기술",
-  "정책",
-  "국가",
-  "시장",
-  "제품",
-  "공정",
-  "기타",
-]);
+export const keywordTypeSchema = z
+  .enum(["기업", "기술", "정책", "국가", "시장", "제품", "공정", "기타"])
+  .catch("기타");
 
-export const technologyCategorySchema = z.enum([
-  "메모리",
-  "공정",
-  "패키징",
-  "장비",
-  "소재",
-  "설계",
-  "소프트웨어",
-  "기타",
-]);
+export const technologyCategorySchema = z
+  .enum(["메모리", "공정", "패키징", "장비", "소재", "설계", "소프트웨어", "기타"])
+  .catch("기타");
 
 export const importanceItemSchema = z.object({
   title: z.string().min(1),

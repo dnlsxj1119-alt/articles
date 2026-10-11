@@ -29,6 +29,13 @@ export class AnalysisRequestError extends Error {
   }
 }
 
+export class AnalysisRateLimitError extends Error {
+  constructor(message = "OpenAI request was rate limited") {
+    super(message);
+    this.name = "AnalysisRateLimitError";
+  }
+}
+
 export class AnalysisValidationError extends Error {
   constructor(message = "OpenAI response failed schema validation") {
     super(message);

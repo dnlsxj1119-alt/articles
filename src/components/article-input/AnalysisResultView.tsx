@@ -63,18 +63,13 @@ export default function AnalysisResultView({
     <div className="flex flex-col gap-4">
       {/* STEP 1 블록: 빠른 요약. STEP 2와는 완전히 분리된 별도 카드이며, 독립적으로 실행할 수 있다. */}
       <div
-        className={`rounded-xl border shadow-sm ${
-          step1 ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-slate-50"
+        className={`overflow-hidden rounded-xl border shadow-sm transition-colors ${
+          step1 ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-white/60"
         }`}
       >
         <StepBadge step={1} label="빠른 요약" muted={!step1} />
 
-        {step1Loading && (
-          <div className="flex items-center gap-3 p-5 text-sm text-slate-500">
-            <Spinner />
-            1단계 분석 중입니다 (제목 / 요약 / 5줄 요약 / 키워드)...
-          </div>
-        )}
+        {step1Loading && <Step1Skeleton />}
 
         {!step1Loading && !step1 && step1Error && (
           <div className="p-5">
@@ -94,19 +89,12 @@ export default function AnalysisResultView({
         )}
 
         {!step1Loading && !step1 && !step1Error && (
-          <div className="p-5">
-            <button
-              type="button"
-              onClick={onRunStep1}
-              disabled={!canRunStep1}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              1단계 분석 실행하기 (제목 / 요약 / 5줄 요약 / 키워드)
-            </button>
-            {!canRunStep1 && (
-              <p className="mt-2 text-xs text-slate-400">기사 본문을 입력하면 실행할 수 있습니다.</p>
-            )}
-          </div>
+          <RunPanel
+            onRun={onRunStep1}
+            canRun={canRunStep1}
+            label="1단계 분석 실행하기"
+            hint="제목 · 요약 · 5줄 요약 · 핵심 키워드"
+          />
         )}
 
         {step1 && (
@@ -139,9 +127,14 @@ export default function AnalysisResultView({
               title="핵심 5줄 요약"
               action={<CopyButton label="복사" getText={() => formatFiveLineSummary(step1)} />}
             >
-              <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+              <ol className="space-y-2 text-sm text-slate-700">
                 {step1.fiveLineSummary.map((line, i) => (
-                  <li key={i}>{line}</li>
+                  <li key={i} className="flex gap-2.5">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-indigo-50 text-[11px] font-semibold text-indigo-500">
+                      {i + 1}
+                    </span>
+                    <span className="leading-relaxed">{line}</span>
+                  </li>
                 ))}
               </ol>
             </Section>
@@ -175,34 +168,22 @@ export default function AnalysisResultView({
       {/* STEP 2 블록: 심층 분석. 1단계를 먼저 실행하지 않아도 이 버튼만으로 바로 실행할 수 있다
           (1단계 결과가 아직 없으면 내부적으로 1단계를 먼저 실행한 뒤 이어서 실행한다). */}
       <div
-        className={`rounded-xl border shadow-sm ${
-          step2 ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-slate-50"
+        className={`overflow-hidden rounded-xl border shadow-sm transition-colors ${
+          step2 ? "border-slate-200 bg-white" : "border-dashed border-slate-300 bg-white/60"
         }`}
       >
         <StepBadge step={2} label="심층 분석" muted={!step2} />
 
         {!step2 && !step2Loading && !step2Error && (
-          <div className="p-5">
-            <button
-              type="button"
-              onClick={onRunStep2}
-              disabled={!canRunStep2}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              심층 분석 실행하기 (왜 중요한가 / 나에게 미치는 영향 / 관련 기업·기술 / 반대 관점)
-            </button>
-            {!canRunStep2 && (
-              <p className="mt-2 text-xs text-slate-400">기사 본문을 입력하면 실행할 수 있습니다.</p>
-            )}
-          </div>
+          <RunPanel
+            onRun={onRunStep2}
+            canRun={canRunStep2}
+            label="심층 분석 실행하기"
+            hint="왜 중요한가 · 나에게 미치는 영향 · 관련 기업·기술 · 반대 관점"
+          />
         )}
 
-        {step2Loading && (
-          <div className="flex items-center gap-3 p-5 text-sm text-slate-500">
-            <Spinner />
-            심층 분석 중입니다 (왜 중요한가 / 나에게 미치는 영향 / 관련 기업·기술 / 반대 관점)...
-          </div>
-        )}
+        {step2Loading && <Step2Skeleton />}
 
         {step2Error && (
           <div className="p-5">
@@ -227,7 +208,7 @@ export default function AnalysisResultView({
             <Section title="왜 중요한가" action={<CopyButton label="복사" getText={() => formatImportance(step2)} />}>
               <div className="flex flex-col gap-3">
                 {step2.importance.map((item, i) => (
-                  <div key={i} className="rounded-lg bg-slate-50 p-3">
+                  <div key={i} className="rounded-lg border-l-2 border-indigo-200 bg-slate-50 p-3">
                     <p className="text-sm font-semibold text-slate-800">{item.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-slate-600">{item.description}</p>
                   </div>
@@ -247,17 +228,17 @@ export default function AnalysisResultView({
               {step2.personalImpact ? (
                 <div className="flex flex-col gap-3">
                   <p className="text-sm leading-relaxed text-slate-700">{step2.personalImpact.summary}</p>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-xs font-semibold text-emerald-600">기회 요인</p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="rounded-lg bg-emerald-50/60 p-3">
+                      <p className="text-xs font-semibold text-emerald-700">기회 요인</p>
                       <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
                         {step2.personalImpact.opportunities.map((o, i) => (
                           <li key={i}>{o}</li>
                         ))}
                       </ul>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold text-amber-600">유의할 점</p>
+                    <div className="rounded-lg bg-amber-50/60 p-3">
+                      <p className="text-xs font-semibold text-amber-700">유의할 점</p>
                       <ul className="mt-1.5 list-disc space-y-1 pl-4 text-sm text-slate-700">
                         {step2.personalImpact.risks.map((r, i) => (
                           <li key={i}>{r}</li>
@@ -355,10 +336,80 @@ export default function AnalysisResultView({
   );
 }
 
+function RunPanel({
+  onRun,
+  canRun,
+  label,
+  hint,
+}: {
+  onRun: () => void;
+  canRun: boolean;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <div className="p-5">
+      <button
+        type="button"
+        onClick={onRun}
+        disabled={!canRun}
+        className="w-full rounded-lg bg-indigo-500 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
+      >
+        {label}
+      </button>
+      <p className="mt-2 text-xs text-slate-400">
+        {canRun ? hint : "기사 본문을 입력하면 실행할 수 있습니다."}
+      </p>
+    </div>
+  );
+}
+
+function Step1Skeleton() {
+  return (
+    <div className="animate-pulse p-5">
+      <p className="mb-4 flex items-center gap-2 text-sm text-slate-500">
+        <Spinner />
+        1단계 분석 중입니다 (제목 · 요약 · 5줄 요약 · 키워드)...
+      </p>
+      <div className="h-5 w-3/4 rounded bg-slate-200" />
+      <div className="mt-4 space-y-2">
+        <div className="h-3.5 w-full rounded bg-slate-200" />
+        <div className="h-3.5 w-full rounded bg-slate-200" />
+        <div className="h-3.5 w-2/3 rounded bg-slate-200" />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {[16, 12, 20, 14].map((w, i) => (
+          <div key={i} className="h-6 rounded-full bg-slate-200" style={{ width: `${w * 4}px` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Step2Skeleton() {
+  return (
+    <div className="animate-pulse p-5">
+      <p className="mb-4 flex items-center gap-2 text-sm text-slate-500">
+        <Spinner />
+        심층 분석 중입니다 (왜 중요한가 · 영향 · 기업·기술 · 반대 관점)...
+      </p>
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="rounded-lg bg-slate-100 p-3">
+            <div className="h-3.5 w-1/3 rounded bg-slate-200" />
+            <div className="mt-2 h-3 w-full rounded bg-slate-200" />
+            <div className="mt-1.5 h-3 w-4/5 rounded bg-slate-200" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Spinner() {
   return (
     <span
-      className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700"
+      className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-400"
       aria-hidden="true"
     />
   );
@@ -376,7 +427,10 @@ function Section({
   action?: ReactNode;
 }) {
   return (
-    <div className={`p-5 ${last ? "" : "border-b border-slate-100"}`}>
+    <div
+      data-section-anchor
+      className={`p-5 ${last ? "" : "border-b border-slate-100"}`}
+    >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h4 className="text-sm font-semibold text-slate-700">{title}</h4>
         {action}

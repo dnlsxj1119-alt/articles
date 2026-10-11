@@ -56,7 +56,7 @@ export default function UrlInputForm({ onExtracted, onSwitchToTextTab }: UrlInpu
           onChange={(e) => setUrl(e.target.value)}
           disabled={isLoading}
           placeholder="https://example.com/article/123"
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400 disabled:bg-slate-50 disabled:text-slate-400"
         />
       </div>
 
@@ -80,7 +80,7 @@ export default function UrlInputForm({ onExtracted, onSwitchToTextTab }: UrlInpu
       <button
         type="submit"
         disabled={isLoading}
-        className="inline-flex items-center gap-2 self-start rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-400"
+        className="inline-flex items-center gap-2 self-start rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
       >
         {isLoading && (
           <span

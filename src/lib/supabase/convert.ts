@@ -12,7 +12,7 @@ export function rowToAnalysisResult(row: ArticleRow): AnalysisResult {
     companies: row.companies,
     technologies: row.technologies,
     counterPerspective: row.article_counter_perspective,
-    personalImpact: row.personal_impact,
+    personalImpact: row.personal_impact ?? null,
   };
 }
 
@@ -29,8 +29,8 @@ export function rowToSavedArticle(row: ArticleRow): SavedArticle {
     author: row.author,
     extractionMethod: row.extraction_method,
     opinion: row.user_opinion ?? "",
-    expandQuestions: row.expansion_questions,
-    counterResult: row.opinion_counter_result,
+    expandQuestions: row.expansion_questions ?? null,
+    counterResult: row.opinion_counter_result ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
