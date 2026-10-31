@@ -11,7 +11,7 @@ import {
   formatTechnologies,
   formatTitleAndSummary,
 } from "@/lib/export/format-analysis";
-import type { AnalysisKeyword, AnalysisResult, MentionType } from "@/types/analysis";
+import type { AnalysisResult, MentionType } from "@/types/analysis";
 
 // 1단계(빠른 요약)와 2단계(심층 분석)를 나눠서 받는다. 서로 완전히 독립적으로 실행할 수 있다 —
 // 2단계만 먼저 실행해도 되고(내부에서 1단계를 대신 실행해 채운다), 1단계만 보고 끝내도 된다.
@@ -35,16 +35,8 @@ interface AnalysisResultViewProps {
   onReanalyze: () => void;
 }
 
-const KEYWORD_TYPE_STYLE: Record<AnalysisKeyword["type"], string> = {
-  기업: "bg-blue-50 text-blue-700 ring-blue-200",
-  기술: "bg-violet-50 text-violet-700 ring-violet-200",
-  정책: "bg-amber-50 text-amber-700 ring-amber-200",
-  국가: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  시장: "bg-pink-50 text-pink-700 ring-pink-200",
-  제품: "bg-cyan-50 text-cyan-700 ring-cyan-200",
-  공정: "bg-orange-50 text-orange-700 ring-orange-200",
-  기타: "bg-slate-100 text-slate-600 ring-slate-200",
-};
+// 키워드는 유형과 상관없이 같은 회색 태그로 보여준다 (유형은 뒤에 붙는 작은 글자로만 구분).
+const KEYWORD_STYLE = "bg-slate-100 text-slate-700 ring-slate-200";
 
 export default function AnalysisResultView({
   step1,
@@ -152,7 +144,7 @@ export default function AnalysisResultView({
                   {step1.keywords.map((kw, i) => (
                     <span
                       key={i}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${KEYWORD_TYPE_STYLE[kw.type]}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${KEYWORD_STYLE}`}
                     >
                       {kw.name}
                       <span className="text-[10px] opacity-70">· {kw.type}</span>
