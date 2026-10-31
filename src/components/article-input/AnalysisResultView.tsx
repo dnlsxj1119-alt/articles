@@ -11,7 +11,7 @@ import {
   formatTechnologies,
   formatTitleAndSummary,
 } from "@/lib/export/format-analysis";
-import type { AnalysisResult, MentionType } from "@/types/analysis";
+import type { AnalysisKeyword, AnalysisResult, MentionType } from "@/types/analysis";
 
 // 1단계(빠른 요약)와 2단계(심층 분석)를 나눠서 받는다. 서로 완전히 독립적으로 실행할 수 있다 —
 // 2단계만 먼저 실행해도 되고(내부에서 1단계를 대신 실행해 채운다), 1단계만 보고 끝내도 된다.
@@ -35,8 +35,17 @@ interface AnalysisResultViewProps {
   onReanalyze: () => void;
 }
 
-// 키워드는 유형과 상관없이 같은 회색 태그로 보여준다 (유형은 뒤에 붙는 작은 글자로만 구분).
+// 키워드는 유형과 상관없이 같은 회색 태그로 보여주고, 유형별로 한 줄씩 묶어서 보여준다.
+// AI가 내놓는 순서에는 의미가 없으므로 아래 유형 순서로 정렬한다 (유형 안에서는 원래 순서 유지).
 const KEYWORD_STYLE = "bg-slate-100 text-slate-700 ring-slate-200";
+const KEYWORD_TYPE_ORDER: AnalysisKeyword["type"][] = ["기업", "기술", "제품", "공정", "시장", "정책", "국가", "기타"];
+
+function groupKeywordsByType(keywords: AnalysisKeyword[]) {
+  return KEYWORD_TYPE_ORDER.map((type) => ({
+    type,
+    names: keywords.filter((kw) => kw.type === type).map((kw) => kw.name),
+  })).filter((group) => group.names.length > 0);
+}
 
 export default function AnalysisResultView({
   step1,
@@ -140,17 +149,23 @@ export default function AnalysisResultView({
               {step1.keywords.length === 0 ? (
                 <EmptyNote text="추출된 키워드가 없습니다." />
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  {step1.keywords.map((kw, i) => (
-                    <span
-                      key={i}
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${KEYWORD_STYLE}`}
-                    >
-                      {kw.name}
-                      <span className="text-[10px] opacity-70">· {kw.type}</span>
-                    </span>
+                <dl className="flex flex-col gap-2.5">
+                  {groupKeywordsByType(step1.keywords).map((group) => (
+                    <div key={group.type} className="flex items-start gap-3">
+                      <dt className="w-8 shrink-0 pt-1 text-xs text-slate-400">{group.type}</dt>
+                      <dd className="flex flex-1 flex-wrap gap-1.5">
+                        {group.names.map((name, i) => (
+                          <span
+                            key={i}
+                            className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${KEYWORD_STYLE}`}
+                          >
+                            {name}
+                          </span>
+                        ))}
+                      </dd>
+                    </div>
                   ))}
-                </div>
+                </dl>
               )}
             </Section>
           </>
