@@ -134,7 +134,19 @@ export default function AnalysisResultView({
                     <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-indigo-50 text-[11px] font-semibold text-indigo-500">
                       {i + 1}
                     </span>
-                    <span className="leading-relaxed">{line}</span>
+                    <span className="leading-relaxed">
+                      {/* 줄 앞의 [What]/[Why]/[How] 꼬리표만 굵게 표시한다. 꼬리표가 없는 줄(예전 저장분 포함)은 그대로. */}
+                      {(() => {
+                        const tag = line.match(/^\[(What|Why|How)\]\s*/i);
+                        if (!tag) return line;
+                        return (
+                          <>
+                            <span className="mr-1.5 font-semibold text-indigo-600">{tag[1]}</span>
+                            {line.slice(tag[0].length)}
+                          </>
+                        );
+                      })()}
+                    </span>
                   </li>
                 ))}
               </ol>
